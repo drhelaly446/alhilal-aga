@@ -1,122 +1,155 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>صيدلية الهلال - دليفري</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#d32f2f">
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
 <style>
-*{box-sizing:border-box;font-family:system-ui,Tahoma} body{margin:0;background:#f6f6f6;padding:12px}
-.top{background:#d32f2f;color:#fff;padding:16px;border-radius:14px;text-align:center} .top h1{margin:0}
-.card{background:#fff;border-radius:14px;padding:14px;margin-top:12px;box-shadow:0 2px 8px #0001}
-input,select{width:100%;padding:13px;border:1px solid #ddd;border-radius:10px;margin:6px 0;font-size:16px}
-button{width:100%;padding:14px;border:0;border-radius:12px;font-size:17px;font-weight:700;cursor:pointer}
-.btn-red{background:#d32f2f;color:#fff} .btn-green{background:#2e7d32;color:#fff} .btn-gray{background:#eee}
-.order{border:1px solid #eee;border-radius:12px;padding:12px;margin-top:10px} .small{color:#666;font-size:13px}
-.stat{display:flex;gap:10px;text-align:center} .stat div{flex:1;background:#fff;padding:12px;border-radius:12px} .stat b{font-size:20px;color:#d32f2f;display:block}
-.badge{display:inline-block;padding:4px 10px;border-radius:20px;font-size:13px} .in{background:#e8f5e9;color:#2e7d32} .out{background:#fff3e0;color:#ef6c00}
-.tabs{display:flex;gap:8px} .tabs button{flex:1} .active-tab{background:#d32f2f!important;color:#fff!important}
-.cycle{background:#fff3e0;border:1px solid #ffcc80;border-radius:12px;padding:12px;margin-top:12px}
+*{box-sizing:border-box;font-family:system-ui}body{margin:0;background:#f5f5f5;padding:12px}
+.card{background:#fff;border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 2px 8px #0001}
+h1{color:#d32f2f;text-align:center;margin:5px 0 2px} p.sub{text-align:center;color:#777;margin:0 0 12px}
+input,select,button{width:100%;padding:12px;border-radius:10px;border:1px solid #ddd;margin:6px 0;font-size:16px}
+button{background:#d32f2f;color:#fff;border:none;font-weight:bold;cursor:pointer}
+button.green{background:#2e7d32} button.gray{background:#666}
+.order{border:1px solid #eee;border-radius:12px;padding:10px;margin:8px 0}
+.badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:12px;color:#fff}
+.top{display:flex;justify-content:space-between;align-items:center}
+.hidden{display:none}
 </style>
 </head>
 <body>
-<div class="top"><h1>🌙 صيدلية الهلال</h1><p>نظام الدليفري - أجا | الحساب من 26 لـ 25</p></div>
+<h1>💊 صيدلية الهلال</h1>
+<p class="sub">دليفري - أجا | 01001010611</p>
 
-<div id="login" class="card">
-<div class="tabs"><button id="tabDriver" class="btn-gray active-tab" onclick="switchTab('driver')">دليفري 🏍️</button><button id="tabAdmin" class="btn-gray" onclick="switchTab('admin')">أدمن 👑</button></div>
-<h3 id="loginTitle">دخول الدليفري</h3>
-<input id="username" placeholder="اسم المستخدم">
-<input id="password" type="password" placeholder="كلمة السر">
-<button class="btn-red" onclick="doLogin()">دخول</button>
+<div id="loginBox" class="card">
+<h3>تسجيل دخول</h3>
+<input id="user" placeholder="اسم المستخدم">
+<input id="pass" type="password" placeholder="كلمة السر">
+<button onclick="login()">دخول</button>
+<p id="loginMsg" style="color:red;text-align:center"></p>
 </div>
 
-<div id="driverView" style="display:none">
-<div class="card"><h3 id="hello"></h3><div class="stat"><div><b id="todayCount">0</b>أوردر اليوم</div><div><b id="cycleCount">0</b>أوردر الشهر (26-25)</div><div><b id="todayMoney">0 ج</b>مستحق الشهر</div></div><p class="small" id="cycleLabel"></p></div>
-<div class="card"><h3>➕ أوردر جديد</h3>
-<input id="dest" placeholder="الأوردر رايح فين؟">
-<input id="invoice" placeholder="رقم الفاتورة (اختياري)">
-<select id="type"><option value="داخلي">داخلي - داخل أجا (7 ج)</option><option value="خارجي">خارجي - خارج أجا (من غير فلوس)</option></select>
-<button class="btn-red" onclick="startOrder()">ابدأ الأوردر ⏱️</button></div>
-<div id="activeBox"></div>
-<div class="card"><h3>📋 أوردراتي اليوم</h3><div id="myOrders"></div></div>
-<button class="btn-gray" onclick="logout()">خروج</button>
+<div id="app" class="hidden">
+<div class="card top">
+<span id="welcome"></span>
+<button onclick="logout()" style="width:auto;padding:8px 14px" class="gray">خروج</button>
 </div>
 
-<div id="adminView" style="display:none">
-<div class="card"><h3>👑 لوحة الأدمن</h3>
-<label>اختر الشهر (من 26 لـ 25):</label>
-<select id="cycleSelect" onchange="renderAdmin()"></select>
-<div class="stat" style="margin-top:10px"><div><b id="allCount">0</b>إجمالي الشهر</div><div><b id="allMoney">0 ج</b>إجمالي المستحق</div></div>
-<p class="small" id="adminCycleLabel"></p></div>
-<div id="adminList"></div>
-<button class="btn-green" onclick="window.print()">تصدير كشف الشهر / طباعة 🖨️</button>
-<button class="btn-gray" style="margin-top:8px" onclick="logout()">خروج</button>
+<div class="card">
+<h3>➕ أوردر جديد</h3>
+<input id="custName" placeholder="اسم العميل">
+<input id="custPhone" placeholder="رقم التليفون">
+<input id="custAddr" placeholder="العنوان">
+<input id="custMeds" placeholder="العلاج / الأصناف">
+<input id="custTotal" type="number" placeholder="المبلغ">
+<select id="payType"><option>كاش</option><option>فودافون كاش</option><option>آجل</option></select>
+<button onclick="addOrder()" class="green">حفظ الأوردر</button>
+</div>
+
+<div class="card">
+<h3 id="ordersTitle">📋 الأوردرات</h3>
+<div id="ordersList">جاري التحميل...</div>
+</div>
 </div>
 
 <script>
-const USERS={
-  magdy:{name:'مجدي محفوظ',pass:'7719'},
-  ahmed:{name:'أحمد حلمي',pass:'3408'},
-  mosad:{name:'محمد مسعد',pass:'5291'},
-  salah:{name:'صلاح المتولي',pass:'8642'},
-  gamal:{name:'محمد جمال',pass:'1975'}
+const firebaseConfig = {
+  apiKey: "AIzaSyBHNrzpx7H6eGf2RKGzuwMigNKCOfGumAA",
+  authDomain: "alhilal-aga.firebaseapp.com",
+  databaseURL: "https://alhilal-aga-default-rtdb.firebaseio.com",
+  projectId: "alhilal-aga",
+  storageBucket: "alhilal-aga.firebasestorage.app",
+  messagingSenderId: "560216129285",
+  appId: "1:560216129285:web:d90e985170db85e718c16c",
+  measurementId: "G-QJEGJ1RZ0N"
 };
-const ADMIN={user:'admin',pass:'Hilal2026'};
-let mode='driver', user=null;
-let orders=JSON.parse(localStorage.getItem('hilal_orders')||'[]');
-function save(){localStorage.setItem('hilal_orders',JSON.stringify(orders))}
-function switchTab(m){mode=m;document.getElementById('tabDriver').className=m==='driver'?'btn-gray active-tab':'btn-gray';document.getElementById('tabAdmin').className=m==='admin'?'btn-gray active-tab':'btn-gray';document.getElementById('loginTitle').innerText=m==='driver'?'دخول الدليفري':'دخول الأدمن';}
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+const ordersRef = db.ref('orders');
 
-// === نظام الشهر من 26 لـ 25 ===
-function getCycles(){
-  let list=[]; let now=new Date();
-  for(let i=0;i<4;i++){
-    let ref=new Date(now.getFullYear(), now.getMonth()-i, 1);
-    let start, end;
-    // لو النهاردة يوم 26 او اكتر، الشهر الحالي بيبدأ 26 الشهر ده
-    // لو اقل من 26، الشهر الحالي بيبدأ 26 الشهر اللي فات
-    let base=new Date(ref.getFullYear(), ref.getMonth(), 1);
-    // نحسب بداية الدورة الحالية
-    let curStart;
-    if(now.getDate()>=26) curStart=new Date(now.getFullYear(), now.getMonth(), 26);
-    else curStart=new Date(now.getFullYear(), now.getMonth()-1, 26);
-    let s=new Date(curStart.getFullYear(), curStart.getMonth()-i, 26);
-    let e=new Date(s.getFullYear(), s.getMonth()+1, 25, 23, 59, 59);
-    let label = 'من '+s.getDate()+'/'+(s.getMonth()+1)+'/'+s.getFullYear()+' لـ '+e.getDate()+'/'+(e.getMonth()+1)+'/'+e.getFullYear();
-    list.push({start:s,end:e,label:label,isCurrent:i===0});
-  }
-  return list;
+const users = {
+  admin:{pass:'Hilal2026',name:'الأدمن',role:'admin'},
+  magdy:{pass:'7719',name:'مجدي محفوظ',role:'driver'},
+  ahmed:{pass:'3408',name:'أحمد حلمي',role:'driver'},
+  mosad:{pass:'5291',name:'محمد مسعد',role:'driver'},
+  salah:{pass:'8642',name:'صلاح المتولي',role:'driver'},
+  gamal:{pass:'1975',name:'محمد جمال',role:'driver'}
+};
+let currentUser=null;
+let allOrders={};
+
+function login(){
+  const u=document.getElementById('user').value.trim();
+  const p=document.getElementById('pass').value.trim();
+  if(users[u] && users[u].pass===p){
+    currentUser={user:u,...users[u]};
+    localStorage.setItem('hilal_user',JSON.stringify(currentUser));
+    showApp();
+  } else { document.getElementById('loginMsg').innerText='اليوزر أو الباسورد غلط'; }
 }
-function doLogin(){
- let u=document.getElementById('username').value.trim().toLowerCase(); let p=document.getElementById('password').value.trim();
- if(mode==='admin'){ if(u===ADMIN.user && p===ADMIN.pass){document.getElementById('login').style.display='none';document.getElementById('adminView').style.display='block';initCycles();renderAdmin();} else alert('يوزر أو باسورد الأدمن غلط'); return; }
- if(USERS[u] && USERS[u].pass===p){ user=USERS[u].name; document.getElementById('login').style.display='none'; document.getElementById('driverView').style.display='block'; document.getElementById('hello').innerText='أهلاً '+user+' 👋'; render(); } else alert('اليوزر أو الباسورد غلط');
+function showApp(){
+  document.getElementById('loginBox').classList.add('hidden');
+  document.getElementById('app').classList.remove('hidden');
+  document.getElementById('welcome').innerText='أهلاً '+currentUser.name;
+  document.getElementById('ordersTitle').innerText = currentUser.role==='admin' ? '📋 كل أوردرات الدليفري' : '📋 أوردراتي';
+  listenOrders();
 }
-function logout(){location.reload()}
-function startOrder(){ let dest=document.getElementById('dest').value.trim(); if(!dest){alert('اكتب الأوردر رايح فين؟');return} orders.push({driver:user,dest:dest,invoice:document.getElementById('invoice').value||'-',type:document.getElementById('type').value,start:new Date(),end:null}); save(); document.getElementById('dest').value=''; document.getElementById('invoice').value=''; render(); alert('تم بدء الأوردر ✅'); }
-function finishOrder(i){orders[i].end=new Date(); save(); render();}
-function render(){
- let today=new Date().toDateString(); let mine=orders.filter(o=>o.driver===user && new Date(o.start).toDateString()===today);
- let cycles=getCycles(); let cur=cycles[0];
- let monthMine=orders.filter(o=>o.driver===user && new Date(o.start)>=cur.start && new Date(o.start)<=cur.end);
- document.getElementById('todayCount').innerText=mine.length;
- document.getElementById('cycleCount').innerText=monthMine.length;
- document.getElementById('todayMoney').innerText=monthMine.filter(o=>o.type==='داخلي').length*7+' ج';
- document.getElementById('cycleLabel').innerText='الشهر الحالي: '+cur.label+' - بيتصفر أوتوماتيك يوم 26';
- let active=orders.findIndex(o=>o.driver===user && !o.end);
- document.getElementById('activeBox').innerHTML= active>=0 ? `<div class="card" style="border:2px solid #d32f2f"><b>🚀 أوردر شغال</b><p>${orders[active].dest}</p><p class="small">بدأ: ${new Date(orders[active].start).toLocaleTimeString('ar-EG')} - ${orders[active].type}</p><button class="btn-green" onclick="finishOrder(${active})">تم التوصيل ✅ اقفل الأوردر</button></div>` : '';
- document.getElementById('myOrders').innerHTML=mine.map(o=>{let dur=o.end?Math.round((new Date(o.end)-new Date(o.start))/60000)+' دقيقة':'شغال...';return `<div class="order"><b>${o.dest}</b><br><span class="small">فاتورة: ${o.invoice} | ${o.type} | المدة: ${dur}</span><br><span class="badge ${o.type==='داخلي'?'in':'out'}">${o.type==='داخلي'?'المستحق 7 ج':'خارجي - بدون فلوس'}</span></div>`}).reverse().join('')||'لسه معملتش أوردرات';
+function logout(){ localStorage.removeItem('hilal_user'); location.reload(); }
+
+function addOrder(){
+  const name=document.getElementById('custName').value.trim();
+  const phone=document.getElementById('custPhone').value.trim();
+  const addr=document.getElementById('custAddr').value.trim();
+  const meds=document.getElementById('custMeds').value.trim();
+  const total=document.getElementById('custTotal').value;
+  const pay=document.getElementById('payType').value;
+  if(!name||!phone){ alert('اكتب اسم العميل ورقم التليفون'); return; }
+  ordersRef.push({
+    driver: currentUser.user,
+    driverName: currentUser.name,
+    name, phone, addr, meds, total: total||0, pay,
+    status: 'جديد',
+    time: new Date().toLocaleString('ar-EG')
+  });
+  document.getElementById('custName').value=''; document.getElementById('custPhone').value='';
+  document.getElementById('custAddr').value=''; document.getElementById('custMeds').value='';
+  document.getElementById('custTotal').value='';
+  alert('تم حفظ الأوردر ✅');
 }
-function initCycles(){
- let cycles=getCycles();
- document.getElementById('cycleSelect').innerHTML=cycles.map((c,i)=>`<option value="${i}">${c.isCurrent?'الشهر الحالي - ':''}${c.label}</option>`).join('');
+function listenOrders(){
+  ordersRef.on('value', snap=>{
+    allOrders = snap.val() || {};
+    renderOrders();
+  });
 }
-function renderAdmin(){
- let cycles=getCycles(); let idx=parseInt(document.getElementById('cycleSelect').value||0); let c=cycles[idx];
- document.getElementById('adminCycleLabel').innerText='الفترة: '+c.label;
- let inCycle=orders.filter(o=>new Date(o.start)>=c.start && new Date(o.start)<=c.end);
- document.getElementById('allCount').innerText=inCycle.length; document.getElementById('allMoney').innerText=inCycle.filter(o=>o.type==='داخلي').length*7+' ج';
- let drivers=['مجدي محفوظ','أحمد حلمي','محمد مسعد','صلاح المتولي','محمد جمال'];
- document.getElementById('adminList').innerHTML=drivers.map(d=>{let m=inCycle.filter(o=>o.driver===d); let inner=m.filter(o=>o.type==='داخلي'); let outer=m.filter(o=>o.type==='خارجي'); let ds=m.filter(o=>o.end).map(o=>(new Date(o.end)-new Date(o.start))/60000); let avg=ds.length?Math.round(ds.reduce((a,b)=>a+b,0)/ds.length):0; return `<div class="cycle"><b>${d}</b><p>داخلي: ${inner.length} أوردر | خارجي: ${outer.length} أوردر | إجمالي: ${m.length} أوردر</p><p>متوسط الوقت: ${avg} دقيقة</p><b style="color:#d32f2f">المستحق في الفترة دي: ${inner.length*7} ج ( ${inner.length} × 7 )</b></div>`}).join('');
+function renderOrders(){
+  const list=document.getElementById('ordersList');
+  let keys=Object.keys(allOrders).reverse();
+  if(currentUser.role!=='admin'){ keys=keys.filter(k=>allOrders[k].driver===currentUser.user); }
+  if(!keys.length){ list.innerHTML='لا يوجد أوردرات'; return; }
+  list.innerHTML = keys.map(k=>{
+    const o=allOrders[k];
+    const color = o.status==='تم' ? '#2e7d32' : o.status==='تم التوصيل' ? '#2e7d32' : '#ff9800';
+    return `<div class="order">
+      <div class="top"><b>${o.name} - ${o.phone}</b><span class="badge" style="background:${color}">${o.status}</span></div>
+      <div>📍 ${o.addr||''}</div><div>💊 ${o.meds||''}</div>
+      <div>💰 ${o.total} ج - ${o.pay} | 👤 ${o.driverName}</div>
+      <div style="color:#888;font-size:12px">${o.time}</div>
+      ${o.status!=='تم' ? `<button onclick="doneOrder('${k}')" class="green">تم التوصيل ✅</button>` : ''}
+      ${currentUser.role==='admin' ? `<button onclick="delOrder('${k}')" class="gray">حذف</button>` : ''}
+    </div>`;
+  }).join('');
 }
+function doneOrder(key){ ordersRef.child(key).update({status:'تم'}); }
+function delOrder(key){ if(confirm('حذف الأوردر؟')) ordersRef.child(key).remove(); }
+
+const saved = localStorage.getItem('hilal_user');
+if(saved){ currentUser=JSON.parse(saved); showApp(); }
+if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js'); }
 </script>
 </body>
 </html>
