@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>صيدلية الهلال - دليفري</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1e88e5">
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+<style>
+*{box-sizing:border-box;font-family:system-ui}
+body{margin:0;background:#1e88e5;padding:0}
+.login-wrap{background:#1e88e5;padding:20px 14px 30px;text-align:center}
+.login-wrap img{width:180px;height:180px;object-fit:cover;border-radius:50%;box-shadow:0 6px 20px #0004;background:#fff}
+.login-wrap h1{color:#fff;margin:10px 0 2px;font-size:28px}
+.login-wrap p{color:#e3f2fd;margin:0;font-size:16px;font-weight:bold}
+.card{background:#fff;border-radius:18px;padding:16px;margin:12px;box-shadow:0 4px 15px #0002}
+input,select,button{width:100%;padding:13px;border-radius:12px;border:1px solid #ddd;margin:6px 0;font-size:16px}
+button{background:#d32f2f;color:#fff;border:none;font-weight:bold;cursor:pointer}
+button.green{background:#2e7d32}button.gray{background:#666}
+.order{border:1px solid #eee;border-radius:12px;padding:10px;margin:8px 0;background:#fff}
+.badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:12px;color:#fff}
+.top{display:flex;justify-content:space-between;align-items:center}.hidden{display:none}
+.app-bg{background:#f5f5f5;padding:12px;min-height:100vh}
+table{width:100%;border-collapse:collapse;margin-top:8px;font-size:14px}th,td{border:1px solid #ddd;padding:8px;text-align:center}th{background:#2e7d32;color:#fff}
+.period{background:#e8f5e9;padding:10px;border-radius:10px;margin:10px 0}
+.period h4{margin:0;color:#2e7d32}
+</style>
+</head>
+<body>
+
+<div id="loginPage" class="login-wrap">
+<img src="logo.png">
+<h1>صيدلية الهلال</h1>
+<p>دليفري - أجا | 01030395558</p>
+<div class="card" style="text-align:right">
+<h3 style="text-align:center;margin:0 0 8px">تسجيل دخول</h3>
+<input id="user" placeholder="👤 اسم المستخدم">
+<input id="pass" type="password" placeholder="🔒 كلمة السر">
+<button onclick="login()" style="background:#d32f2f;font-size:18px;padding:14px">دخول</button>
+<p id="loginMsg" style="color:red;text-align:center"></p>
+</div>
+</div>
+
+<div id="app" class="hidden app-bg">
+<div class="card top"><span id="welcome"></span><button onclick="logout()" style="width:auto;padding:8px 14px" class="gray">خروج</button></div>
+<div class="card">
+<h3>➕ أوردر جديد</h3>
+<input id="custName" placeholder="اسم العميل">
+<input id="custAddr" placeholder="الأوردر رايح فين؟ العنوان">
+<select id="orderType"><option value="داخلي - 7 جنيه">داخلي - 7 جنيه</option><option value="خارجي - مجاناً">خارجي - مجاناً</option></select>
+<button onclick="addOrder()" class="green">ابدأ الأوردر ▶️</button>
+</div>
+<div id="adminSummary" class="card hidden" style="background:#e8f5e9;border:2px solid #2e7d32">
+<h3 style="color:#2e7d32;margin:0">📊 حساب اليوم - الأدمن</h3>
+<div id="summaryText" style="font-size:18px;line-height:1.8;margin-top:8px"></div>
+</div>
+<div id="monthlyReport" class="card hidden">
+<h3 style="color:#2e7d32;margin:0">📅 تقرير الشهور - من 26 لـ 25</h3>
+<div id="monthlyText"></div>
+</div>
+<div class="card"><h3 id="ordersTitle">📋 الأوردرات</h3><div id="ordersList">جاري التحميل...</div></div>
+</div>
+
+<script>
+let db=null;let ordersRef=null;
+try{
+const firebaseConfig={apiKey:"AIzaSyBHNrzpx7H6eGf2RKGzuwMigNKCOfGumAA",authDomain:"alhilal-aga.firebaseapp.com",databaseURL:"https://alhilal-aga-default-rtdb.firebaseio.com",projectId:"alhilal-aga",storageBucket:"alhilal-aga.firebasestorage.app",messagingSenderId:"560216129285",appId:"1:560216129285:web:d90e985170db85e718c16c",measurementId:"G-QJEGJ1RZ0N"};
+firebase.initializeApp(firebaseConfig);
+db=firebase.database();ordersRef=db.ref('orders');
+}catch(e){console.log('firebase error',e);}
+const users={admin:{pass:'Hilal2026',name:'الأدمن',role:'admin'},magdy:{pass:'7719',name:'مجدي محفوظ',role:'driver'},ahmed:{pass:'3408',name:'أحمد حلمي',role:'driver'},mosad:{pass:'5291',name:'محمد مسعد',role:'driver'},salah:{pass:'8642',name:'صلاح المتولي',role:'driver'},gamal:{pass:'1975',name:'محمد جمال',role:'driver'}};
+let currentUser=null;let allOrders={};
+function login(){const u=document.getElementById('user').value.trim();const p=document.getElementById('pass').value.trim();if(users[u]&&users[u].pass===p){currentUser={user:u,...users[u]};localStorage.setItem('hilal_user',JSON.stringify(currentUser));showApp();}else document.getElementById('loginMsg').innerText='اليوزر أو الباسورد غلط';}
+function showApp(){document.getElementById('loginPage').classList.add('hidden');document.getElementById('app').classList.remove('hidden');document.getElementById('welcome').innerText='أهلاً '+currentUser.name;document.getElementById('ordersTitle').innerText=currentUser.role==='admin'?'📋 كل أوردرات الدليفري':'📋 أوردراتي';listenOrders();}
+function logout(){localStorage.removeItem('hilal_user');location.reload();}
+function addOrder(){if(!ordersRef){alert('مفيش نت - حاول تاني');return;}const name=document.getElementById('custName').value.trim();const addr=document.getElementById('custAddr').value.trim();const type=document.getElementById('orderType').value;if(!name||!addr){alert('اكتب اسم العميل والعنوان - رايح فين؟');return;}const now=Date.now();ordersRef.push({driver:currentUser.user,driverName:currentUser.name,name,addr,type,status:'جاري التوصيل',startTime:now,startText:new Date(now).toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'}),endTime:0,duration:''});document.getElementById('custName').value='';document.getElementById('custAddr').value='';alert('تم بدء الأوردر ✅');}
+function listenOrders(){if(!ordersRef){document.getElementById('ordersList').innerHTML='مفيش اتصال بالسيرفر - اقفل وافتح تاني والنت شغال';return;}ordersRef.on('value',snap=>{allOrders=snap.val()||{};renderOrders();});}
+function getPeriods(){const periods=[];let now=new Date();let y=now.getFullYear();let m=now.getMonth();if(now.getDate()<26){m=m-1;if(m<0){m=11;y--;}}for(let i=0;i
