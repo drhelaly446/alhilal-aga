@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>صيدلية الهلال - دليفري</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#d32f2f">
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+<style>
+*{box-sizing:border-box;font-family:system-ui}body{margin:0;background:#f5f5f5;padding:12px}
+.card{background:#fff;border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 2px 8px #0001}
+h1{color:#d32f2f;text-align:center;margin:5px 0 2px}p.sub{text-align:center;color:#777;margin:0 0 12px}
+input,select,button{width:100%;padding:12px;border-radius:10px;border:1px solid #ddd;margin:6px 0;font-size:16px}
+button{background:#d32f2f;color:#fff;border:none;font-weight:bold;cursor:pointer}
+button.green{background:#2e7d32}button.gray{background:#666}
+.order{border:1px solid #eee;border-radius:12px;padding:10px;margin:8px 0}
+.badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:12px;color:#fff}
+.top{display:flex;justify-content:space-between;align-items:center}.hidden{display:none}
+</style>
+</head>
+<body>
+<h1>💊 صيدلية الهلال</h1>
+<p class="sub">دليفري - أجا | 01030395558</p>
+<div id="loginBox" class="card">
+<h3>تسجيل دخول</h3>
+<input id="user" placeholder="اسم المستخدم">
+<input id="pass" type="password" placeholder="كلمة السر">
+<button onclick="login()">دخول</button>
+<p id="loginMsg" style="color:red;text-align:center"></p>
+</div>
+<div id="app" class="hidden">
+<div class="card top"><span id="welcome"></span><button onclick="logout()" style="width:auto;padding:8px 14px" class="gray">خروج</button></div>
+<div class="card">
+<h3>➕ أوردر جديد</h3>
+<input id="custName" placeholder="اسم العميل">
+<input id="custPhone" placeholder="رقم التليفون">
+<input id="custAddr" placeholder="الأوردر رايح فين؟ العنوان">
+<input id="custMeds" placeholder="العلاج">
+<select id="orderType"><option value="داخلي - 7 جنيه">داخلي - 7 جنيه</option><option value="خارجي - مجاناً">خارجي - مجاناً</option></select>
+<button onclick="addOrder()" class="green">ابدأ الأوردر ▶️</button>
+</div>
+<div id="adminSummary" class="card hidden" style="background:#e8f5e9;border:2px solid #2e7d32">
+<h3 style="color:#2e7d32;margin:0">📊 حساب اليوم - الأدمن</h3>
+<div id="summaryText" style="font-size:18px;line-height:1.8;margin-top:8px"></div>
+</div>
+<div class="card"><h3 id="ordersTitle">📋 الأوردرات</h3><div id="ordersList">جاري التحميل...</div></div>
+</div>
