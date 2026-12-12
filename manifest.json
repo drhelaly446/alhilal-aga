@@ -1,0 +1,15 @@
+{
+  "name": "صيدلية الهلال - دليفري",
+  "short_name": "الهلال",
+  "start_url": "/alhilal-aga/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#d32f2f",
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/2966/2966489.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
