@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>صيدلية الهلال - دليفري</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#d32f2f">
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+<style>
+*{box-sizing:border-box;font-family:system-ui}body{margin:0;background:#f5f5f5;padding:12px}
+.card{background:#fff;border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 2px 8px #0001}
+h1{color:#d32f2f;text-align:center;margin:5px 0 2px}p.sub{text-align:center;color:#777;margin:0 0 12px}
+input,select,button{width:100%;padding:12px;border-radius:10px;border:1px solid #ddd;margin:6px 0;font-size:16px}
+button{background:#d32f2f;color:#fff;border:none;font-weight:bold;cursor:pointer}
+button.green{background:#2e7d32}button.gray{background:#666}
+.order{border:1px solid #eee;border-radius:12px;padding:10px;margin:8px 0}
+.badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:12px;color:#fff}
+.top{display:flex;justify-content:space-between;align-items:center}.hidden{display:none}
+table{width:100%;border-collapse:collapse;margin-top:8px;font-size:14px}th,td{border:1px solid #ddd;padding:8px;text-align:center}th{background:#2e7d32;color:#fff}
+.period{background:#e8f5e9;padding:10px;border-radius:10px;margin:10px 0}
+.period h4{margin:0;color:#2e7d32}
+</style>
+</head>
+<body>
+<h1>💊 صيدلية الهلال</h1>
+<p class="sub">دليفري - أجا | 01030395558</p>
+<div id="loginBox" class="card">
+<h3>تسجيل دخول</h3>
+<input id="user" placeholder="اسم المستخدم" autocomplete="off">
+<input id="pass" type="password" placeholder="كلمة السر" autocomplete="off">
+<button onclick="login()" type="button">دخول</button>
+<p id="loginMsg" style="color:red;text-align:center"></p>
+<p style="text-align:center;color:#999;font-size:12px">نسخة 10 - بدون أسعار - دخول متصلح + حساب الدليفري + مسح بعد 10 أيام</p>
+</div>
+<div id="app" class="hidden">
+<div class="card top"><span id="welcome"></span><button onclick="logout()" style="width:auto;padding:8px 14px" class="gray">خروج</button></div>
+<div class="card">
+<h3>➕ أوردر جديد</h3>
+<input id="custName" placeholder="اسم العميل">
+<input id="custAddr" placeholder="الأوردر رايح فين؟ العنوان">
+<select id="orderType"><option value="داخلي - 7 جنيه">داخلي - 7 جنيه</option><option value="خارجي - مجاناً">خارجي - مجاناً</option></select>
+<button onclick="addOrder()" class="green">ابدأ الأوردر ▶️</button>
+</div>
+<div id="adminSummary" class="card hidden" style="background:#e8f5e9;border:2px solid #2e7d32">
+<h3 style="color:#2e7d32;margin:0">📊 حساب الشهر - من 26 لـ 25</h3>
+<div id="summaryText" style="font-size:18px;line-height:1.8;margin-top:8px"></div>
+</div>
+<div id="monthlyReport" class="card hidden">
+<h3 style="color:#2e7d32;margin:0">📅 تقرير الشهور - من 26 لـ 25</h3>
+<div id="monthlyText"></div>
+</div>
+<div class="card"><h3 id="ordersTitle">📋 الأوردرات</h3><div id="ordersList">جاري التحميل...</div></div>
+</div>
+<script>
+let db=null;let ordersRef=null;
+try{
+const firebaseConfig={apiKey:"AIzaSyBHNrzpx7H6eGf2RKGzuwMigNKCOfGumAA",authDomain:"alhilal-aga.firebaseapp.com",databaseURL:"https://alhilal-aga-default-rtdb.firebaseio.com",projectId:"alhilal-aga",storageBucket:"alhilal-aga.firebasestorage.app",messagingSenderId:"560216129285",appId:"1:560216129285:web:d90e985170db85e718c16c",measurementId:"G-QJEGJ1RZ0N"};
+firebase.initializeApp(firebaseConfig);
+db=firebase.database();ordersRef=db.ref('orders');
+}catch(e){console.log('firebase error',e);}
+const users={admin:{pass:'Hilal2026',name:'الأدمن',role:'admin'},magdy:{pass:'7719',name:'مجدي محفوظ',role:'driver'},ahmed:{pass:'3408',name:'أحمد حلمي',role:'driver'},mosad:{pass:'5291',name:'محمد مسعد',role:'driver'},salah:{pass:'8642',name:'صلاح المتولي',role:'driver'},gamal:{pass:'1975',name:'محمد جمال',role:'driver'}};
+let currentUser=null;let allOrders={};
+function login(){
+  const u=document.getElementById('user').value.trim().toLowerCase();
+  const p=document.getElementById('pass').value.trim();
+  if(users[u] && users[u].pass.toLowerCase() === p.toLowerCase()){
+    currentUser={user:u,...users[u]};
+    localStorage.setItem('hilal_user',JSON.stringify(currentUser));
+    showApp();
+  }
+  else document.getElementById('loginMsg').innerText='اليوزر أو الباسورد غلط - جرب: admin / Hilal2026';
+}
+document.getElementById('pass').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();login();}});
+function showApp(){document.getElementById('loginBox').classList.add('hidden');document.getElementById('app').classList.remove('hidden');document.getElementById('welcome').innerText='أهلاً '+currentUser.name;document.getElementById('ordersTitle').innerText=currentUser.role==='admin'?'📋 كل أوردرات الدليفري':'📋 أوردراتي';listenOrders();setTimeout(autoDeleteOldOrders,1500);}
+function logout(){localStorage.removeItem('hilal_user');location.reload();}
+function addOrder(){if(!ordersRef){alert('مفيش نت - حاول تاني');return;}const name=document.getElementById('custName').value.trim();const addr=document.getElementById('custAddr').value.trim();const type=document.getElementById('orderType').value;if(!name||!addr){alert('اكتب اسم العميل والعنوان - رايح فين؟');return;}const now=Date.now();ordersRef.push({driver:currentUser.user,driverName:currentUser.name,name,addr,type,status:'جاري التوصيل',startTime:now,startText:new Date(now).toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'}),endTime:0,duration:''});document.getElementById('custName').value='';document.getElementById('custAddr').value='';alert('تم بدء الأوردر ✅');}
+function listenOrders(){if(!ordersRef){document.getElementById('ordersList').innerHTML='مفيش اتصال بالسيرفر - اقفل وافتح تاني والنت شغال';return;}ordersRef.on('value',snap=>{allOrders=snap.val()||{};renderOrders();});}
+function getCurrentPeriod(){
+  let now=new Date();let y=now.getFullYear();let m=now.getMonth();
+  if(now.getDate()<26){m=m-1;if(m<0){m=11;y--;}}
+  let ey=y,em=m+1;if(em>11){em=0;ey++;}
+  return{
+    start:new Date(y,m,26,0,0,0).getTime(),
+    end:new Date(ey,em,25,23,59,59).getTime(),
+    label:'من 26/'+(m+1)+' لـ 25/'+(em+1)
+  };
+}
+function getPeriods(){
+  const periods=[];let now=new Date();let y=now.getFullYear();let m=now.getMonth();
+  if(now.getDate()<26){m=m-1;if(m<0){m=11;y--;}}
+  for(let i=0;i<4;i++){
+    let sy=y,sM=m;
+    let ey=y,eM=m+1;if(eM>11){eM=0;ey++;}
+    let start=new Date(sy,sM,26,0,0,0).getTime();
+    let end=new Date(ey,eM,25,23,59,59).getTime();
+    let label='من 26/'+(sM+1)+'/'+sy+' لـ 25/'+(eM+1)+'/'+ey;
+    periods.push({start,end,label});
+    m--;if(m<0){m=11;y--;}
+  }
+  return periods;
+}
+function renderMonthly(){
+  if(currentUser.role!=='admin'){document.getElementById('monthlyReport').classList.add('hidden');return;}
+  document.getElementById('monthlyReport').classList.remove('hidden');
+  const periods=getPeriods();
+  const drivers=['magdy','ahmed','mosad','salah','gamal'];
+  let html='';
+  periods.forEach(p=>{
+    html+='<div class="period"><h4>'+p.label+'</h4>';
+    html+='<table><tr><th>الدليفري</th><th>داخلي</th><th>خارجي</th><th>فلوسه</th></tr>';
+    let totalIn=0,totalEx=0;
+    drivers.forEach(d=>{
+      let inn=0,ex=0;
+      Object.values(allOrders).forEach(o=>{
+        if(o.driver!==d) return;
+        if(!o.startTime) return;
+        if(o.startTime>=p.start && o.startTime<=p.end){
+          if(o.type && o.type.includes('داخلي')) inn++; else ex++;
+        }
+      });
+      totalIn+=inn;totalEx+=ex;
+      html+='<tr><td>'+users[d].name+'</td><td>'+inn+'</td><td>'+ex+'</td><td>'+(inn*7)+' ج</td></tr>';
+    });
+    html+='<tr style="background:#fff;font-weight:bold"><td>الإجمالي</td><td>'+totalIn+'</td><td>'+totalEx+'</td><td>'+(totalIn*7)+' ج</td></tr></table></div>';
+  });
+  document.getElementById('monthlyText').innerHTML=html;
+}
+function autoDeleteOldOrders(){
+  if(currentUser.role!=='admin') return;
+  if(!ordersRef) return;
+  const p=getCurrentPeriod();
+  const now=Date.now();
+  const deleteAfter=p.start + (10 * 24 * 60 * 60 * 1000);
+  if(now < deleteAfter) return;
+  const cleanKey='cleaned_'+p.label;
+  if(localStorage.getItem(cleanKey)==='yes') return;
+  let toDelete=[];
+  Object.keys(allOrders).forEach(k=>{
+    const o=allOrders[k];
+    if(o.startTime && o.startTime < p.start){ toDelete.push(k); }
+  });
+  if(toDelete.length===0){ localStorage.setItem(cleanKey,'yes'); return; }
+  if(!confirm('عدى 10 أيام على الشهر الجديد، همسح '+toDelete.length+' أوردر قديم؟')){ return; }
+  toDelete.forEach(k=>{ ordersRef.child(k).remove(); });
+  localStorage.setItem(cleanKey,'yes');
+  alert('تم مسح الأوردرات القديمة ✅');
+}
+function renderOrders(){
+  const list=document.getElementById('ordersList');
+  let keys=Object.keys(allOrders).reverse();
+  if(currentUser.role!=='admin') keys=keys.filter(k=>allOrders[k].driver===currentUser.user);
+  const p=getCurrentPeriod();
+  if(currentUser.role==='admin'){
+    document.getElementById('adminSummary').classList.remove('hidden');
+    let internal=0,external=0;
+    Object.values(allOrders).forEach(o=>{
+      if(!o.startTime) return;
+      if(o.startTime>=p.start && o.startTime<=p.end){
+        if(o.type && o.type.includes('داخلي')) internal++; else external++;
+      }
+    });
+    document.getElementById('summaryText').innerHTML='📅 الشهر: <b>'+p.label+'</b><br>✅ أوردرات داخلية: <b>'+internal+'</b> أوردر<br>💰 فلوس الدليفري: <b>'+(internal*7)+' جنيه</b><br>📦 أوردرات خارجية: <b>'+external+'</b> (مجاناً)';
+    renderMonthly();
+  }else{
+    document.getElementById('adminSummary').classList.remove('hidden');
+    document.getElementById('monthlyReport').classList.add('hidden');
+    let internal=0,external=0;
+    Object.values(allOrders).forEach(o=>{
+      if(o.driver!==currentUser.user) return;
+      if(!o.startTime) return;
+      if(o.startTime>=p.start && o.startTime<=p.end){
+        if(o.type && o.type.includes('داخلي')) internal++; else external++;
+      }
+    });
+    document.getElementById('summaryText').innerHTML='📅 حسابك في الشهر: <b>'+p.label+'</b><br>✅ أوردرات داخلية: <b>'+internal+'</b> أوردر<br>💰 فلوسك: <b>'+(internal*7)+' جنيه</b><br>📦 أوردرات خارجية: <b>'+external+'</b> (مجاناً)';
+  }
+  if(!keys.length){list.innerHTML='لا يوجد أوردرات';return;}
+  list.innerHTML=keys.map(k=>{const o=allOrders[k];const color=o.status==='تم التسليم'?'#2e7d32':'#ff9800';return '<div class="order"><div class="top"><b>'+o.name+'</b><span class="badge" style="background:'+color+'">'+o.status+'</span></div><div>📍 رايح فين: <b>'+o.addr+'</b></div><div>📦 '+o.type+' | 👤 '+o.driverName+'</div><div>⏰ بدأ: '+o.startText+(o.duration?' | ✅ اتسلم: '+o.duration:'')+'</div>'+(o.status!=='تم التسليم'?'<button onclick="doneOrder(\''+k+'\')" class="green">تم التسليم ✅</button>':'')+(currentUser.role==='admin'?'<button onclick="delOrder(\''+k+'\')" class="gray">حذف</button>':'')+'</div>';}).join('');
+}
+function doneOrder(key){const o=allOrders[key];const end=Date.now();const mins=Math.max(1,Math.round((end-o.startTime)/60000));ordersRef.child(key).update({status:'تم التسليم',endTime:end,duration:mins+' دقيقة'});}
+function delOrder(key){if(confirm('حذف الأوردر؟'))ordersRef.child(key).remove();}
+const saved=localStorage.getItem('hilal_user');if(saved){try{currentUser=JSON.parse(saved);if(currentUser && users[currentUser.user]){showApp();}}catch(e){localStorage.removeItem('hilal_user');}}
+</script>
+</body>
+</html>
